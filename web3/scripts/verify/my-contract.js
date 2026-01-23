@@ -4,7 +4,7 @@ const hre = require("hardhat");
 //      npx hardhat run scripts/verify/my-contract.js --network zkSyncSepoliaTestnet
 
 async function main() {
-  const contractAddress = "<YOUR CONTRACT ADDRESS>"; // TODO: contract address
+  const contractAddress = "0xe97943C18c6563152931d8fc96a9D2cf79a2bDBA"; // TODO: contract address
   const constructorArgs = []; // TODO: add constructor params here, if any
 
   console.log("Verifying contract.");
