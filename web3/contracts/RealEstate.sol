@@ -14,6 +14,16 @@ contract RealEstate {
         string images;
         string propertyAddress;
         string description;
+        string status;
+        string currency;
+        string priceType;
+        uint256 beds;
+        string baths;
+        uint256 sqft;
+        uint256 parking;
+        uint256 kitchen;
+        uint256 yearBuilt;
+        string[] amenities;
         address[] reviewers;
         string[] reviews;
     }
@@ -65,7 +75,18 @@ contract RealEstate {
         string memory _category, 
         string memory _images, 
         string memory _propertyAddress, 
-        string memory _description) external returns (uint256){
+        string memory _description,
+        string memory _status,
+        string memory _currency,
+        string memory _priceType,
+        uint256 _beds,
+        string memory _baths,
+        uint256 _sqft,
+        uint256 _parking,
+        uint256 _kitchen,
+        uint256 _yearBuilt,
+        string[] memory _amenities
+    ) external returns (uint256){
 
             require(_price > 0, "Price must be greater than 0.");
 
@@ -80,6 +101,16 @@ contract RealEstate {
             newProperty.images = _images;
             newProperty.propertyAddress = _propertyAddress;
             newProperty.description = _description;
+            newProperty.status = _status;
+            newProperty.currency = _currency;
+            newProperty.priceType = _priceType;
+            newProperty.beds = _beds;
+            newProperty.baths = _baths;
+            newProperty.sqft = _sqft;
+            newProperty.parking = _parking;
+            newProperty.kitchen = _kitchen;
+            newProperty.yearBuilt = _yearBuilt;
+            newProperty.amenities = _amenities;
 
             emit PropertyListed(propertyId, _owner, _price);
 
@@ -93,7 +124,18 @@ contract RealEstate {
         string memory _category,
         string memory _images,
         string memory _propertyAddress,
-        string memory _description) external returns (uint256){
+        string memory _description,
+        string memory _status,
+        string memory _currency,
+        string memory _priceType,
+        uint256 _beds,
+        string memory _baths,
+        uint256 _sqft,
+        uint256 _parking,
+        uint256 _kitchen,
+        uint256 _yearBuilt,
+        string[] memory _amenities
+    ) external returns (uint256){
 
             Property storage existingProperty = properties[_propertyId];
             
@@ -104,6 +146,16 @@ contract RealEstate {
             existingProperty.images = _images;
             existingProperty.propertyAddress = _propertyAddress;
             existingProperty.description = _description;
+            existingProperty.status = _status;
+            existingProperty.currency = _currency;
+            existingProperty.priceType = _priceType;
+            existingProperty.beds = _beds;
+            existingProperty.baths = _baths;
+            existingProperty.sqft = _sqft;
+            existingProperty.parking = _parking;
+            existingProperty.kitchen = _kitchen;
+            existingProperty.yearBuilt = _yearBuilt;
+            existingProperty.amenities = _amenities;
 
             return _propertyId;
         }
@@ -168,7 +220,17 @@ contract RealEstate {
         string memory,
         string memory,
         string memory,
-        string memory
+        string memory,
+        string memory,
+        string memory,
+        string memory,
+        uint256,
+        string memory,
+        uint256,
+        uint256,
+        uint256,
+        uint256,
+        string[] memory
     ){
         Property storage propertyItem = properties[_propertyId];
         return(
@@ -179,7 +241,17 @@ contract RealEstate {
             propertyItem.category,
             propertyItem.images,
             propertyItem.propertyAddress,
-            propertyItem.description
+            propertyItem.description,
+            propertyItem.status,
+            propertyItem.currency,
+            propertyItem.priceType,
+            propertyItem.beds,
+            propertyItem.baths,
+            propertyItem.sqft,
+            propertyItem.parking,
+            propertyItem.kitchen,
+            propertyItem.yearBuilt,
+            propertyItem.amenities
         );
     }
 

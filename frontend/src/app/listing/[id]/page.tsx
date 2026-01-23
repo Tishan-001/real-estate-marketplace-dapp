@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -20,117 +20,105 @@ import { IoBedOutline, IoLayersOutline, IoCarOutline } from "react-icons/io5";
 import { LuBath } from "react-icons/lu";
 import PropertyCard from "@/components/PropertyCard";
 import SendMessageModal from "@/components/SendMessageModal";
-
-// Mock property data
-const mockProperty = {
-    id: "1",
-    title: "High-Rise Townhouse In California",
-    location: "Southwestern Ontario, Ontario, Canada",
-    price: 425000,
-    pricePerSqft: 1200,
-    beds: 2,
-    baths: 2,
-    parking: 2,
-    sqft: 1200,
-    propertyId: "HZ24",
-    yearBuilt: 2020,
-    status: "For Sale",
-    type: "Townhouse",
-    images: [
-        "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800",
-        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800",
-        "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800",
-        "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800",
-        "https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=800",
-    ],
-    information: {
-        type: "Townhouse",
-        status: "For Sale",
-        kitchen: "2",
-        parking: "Yes",
-        beds: "4",
-        baths: "2",
-        area: "1,435 Sq Ft",
-        builtYear: "2020",
-    },
-    amenities: ["HVAC", "Barbecue", "Laundry", "Dryer"],
-    description: `Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat.
-
-Duis autem vel eum iriure dolor in hendrerit in vulputate velit esse molestie consequat, vel illum dolore eu feugiat nulla facilisis at vero eros et accumsan et iusto odio dignissim...`,
-    agent: {
-        name: "Rachel Dan",
-        phone: "0485.526.258",
-        image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200",
-        rating: 5,
-        reviews: 2,
-    },
-    reviews: [
-        {
-            id: "1",
-            name: "Rachel Dan",
-            rating: 5,
-            comment: "Proin eu volutpat lorem. Donec efficitur dolor tempor consequat...",
-            image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100",
-        },
-        {
-            id: "2",
-            name: "Rachel Dan",
-            rating: 5,
-            comment: "Proin eu volutpat lorem. Donec efficitur dolor tempor consequat...",
-            image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100",
-        },
-    ],
-};
-
-const similarProperties = [
-    {
-        id: "2",
-        title: "High-Rise Townhouse",
-        location: "Southwestern Ontario, Ontario, Canada",
-        beds: 41,
-        baths: 32,
-        sqft: 122280,
-        price: 1239,
-        priceType: "month" as const,
-        image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800",
-        status: "rent" as const,
-    },
-    {
-        id: "3",
-        title: "High-Rise Townhouse",
-        location: "Southwestern Ontario, Ontario, Canada",
-        beds: 41,
-        baths: 32,
-        sqft: 122280,
-        price: 3389,
-        priceType: "month" as const,
-        image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800",
-        status: "rent" as const,
-    },
-    {
-        id: "4",
-        title: "High-Rise Townhouse",
-        location: "Southwestern Ontario, Ontario, Canada",
-        beds: 41,
-        baths: 32,
-        sqft: 122280,
-        price: 1239,
-        priceType: "month" as const,
-        image: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800",
-        status: "rent" as const,
-    },
-];
+import { useWeb3 } from "@/context/Web3Context";
 
 const floorPlanTabs = ["Main Floor Plan", "First Floor Plan", "2nd Floor Plan", "3rd Floor Plan"];
 
 export default function PropertyDetailPage() {
     const params = useParams();
+    const { id } = params;
+    const { getProperty, getAllProperties } = useWeb3();
+    const [property, setProperty] = useState<any>(null);
+    const [similarProperties, setSimilarProperties] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
     const [isFavorite, setIsFavorite] = useState(false);
     const [selectedImage, setSelectedImage] = useState(0);
     const [activeFloorPlan, setActiveFloorPlan] = useState(0);
     const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
 
-    const property = mockProperty;
+    useEffect(() => {
+        const fetchPropertyData = async () => {
+            if (!id) return;
+            setIsLoading(true);
+
+            // Fetch current property
+            const data = await getProperty(Number(id));
+
+            if (data) {
+                // Map contract data to UI format
+                const mappedProperty = {
+                    id: data.propertyId.toString(),
+                    title: data.title,
+                    location: data.location,
+                    price: parseFloat(data.price),
+                    pricePerSqft: Math.round(parseFloat(data.price) / data.sqft), // Calculate if not available
+                    beds: data.beds,
+                    baths: data.baths,
+                    parking: data.parking,
+                    sqft: data.sqft,
+                    propertyId: `PROP-${data.propertyId}`,
+                    yearBuilt: data.yearBuilt,
+                    status: data.status,
+                    type: data.category,
+                    images: data.images && data.images.length > 0 ? data.images : ["https://via.placeholder.com/800"],
+                    information: {
+                        type: data.category,
+                        status: data.status,
+                        kitchen: data.kitchen.toString(),
+                        parking: data.parking > 0 ? "Yes" : "No",
+                        beds: data.beds.toString(),
+                        baths: data.baths.toString(),
+                        area: `${data.sqft.toLocaleString()} Sq Ft`,
+                        builtYear: data.yearBuilt.toString(),
+                    },
+                    amenities: data.amenities,
+                    description: data.description,
+                    agent: {
+                        name: "Blockchain Seller", // Logic to fetch agent/owner info if available
+                        phone: "Contact via Email",
+                        image: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200", // placeholder
+                        rating: 5,
+                        reviews: 1,
+                    },
+                    reviews: [], // Reviews not yet implemented in fetch
+                };
+                setProperty(mappedProperty);
+
+                // Fetch similar properties (naive implementation: fetch all and take first 3 excluding current)
+                const allProps = await getAllProperties();
+                const similar = allProps
+                    .filter((p: any) => p.propertyId !== Number(id))
+                    .slice(0, 3)
+                    .map((item: any) => ({
+                        id: item.propertyId.toString(),
+                        title: item.title,
+                        location: item.location,
+                        beds: item.beds,
+                        baths: item.baths,
+                        sqft: item.sqft,
+                        price: parseFloat(item.price),
+                        priceType: item.priceType || "month",
+                        image: item.images && item.images.length > 0 ? item.images[0] : "https://via.placeholder.com/400",
+                        status: item.status,
+                    }));
+
+                setSimilarProperties(similar);
+            }
+
+            setIsLoading(false);
+        };
+
+        fetchPropertyData();
+    }, [id, getProperty, getAllProperties]);
+
+    if (isLoading) {
+        return <div className="min-h-screen flex items-center justify-center">Loading Property Details...</div>;
+    }
+
+    if (!property) {
+        return <div className="min-h-screen flex items-center justify-center">Property not found.</div>;
+    }
 
     const formattedPrice = new Intl.NumberFormat("en-US", {
         style: "currency",
@@ -186,7 +174,7 @@ export default function PropertyDetailPage() {
                         />
                     </div>
                     <div className="lg:col-span-2 grid grid-cols-3 gap-2">
-                        {property.images.slice(1, 4).map((image, index) => (
+                        {property.images.slice(1, 4).map((image: string, index: number) => (
                             <div
                                 key={index}
                                 className="relative h-32 lg:h-44 rounded-lg overflow-hidden cursor-pointer"
@@ -266,7 +254,7 @@ export default function PropertyDetailPage() {
                                 {Object.entries(property.information).map(([key, value]) => (
                                     <div key={key} className="border-b border-gray-100 pb-3">
                                         <p className="text-sm text-gray-500 capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}</p>
-                                        <p className="font-medium text-gray-900">{value}</p>
+                                        <p className="font-medium text-gray-900">{value as React.ReactNode}</p>
                                     </div>
                                 ))}
                             </div>
@@ -274,7 +262,7 @@ export default function PropertyDetailPage() {
                             {/* Amenities */}
                             <div className="mt-6 pt-6 border-t border-gray-200">
                                 <div className="flex flex-wrap gap-6">
-                                    {property.amenities.map((amenity) => (
+                                    {(property.amenities as string[]).map((amenity: string) => (
                                         <div key={amenity} className="flex items-center gap-2">
                                             <HiOutlineCheck className="w-5 h-5 text-[#1E3A5F]" />
                                             <span className="text-sm text-gray-700">{amenity}</span>
@@ -289,49 +277,6 @@ export default function PropertyDetailPage() {
                             <p className="text-gray-600 leading-relaxed whitespace-pre-line">
                                 {property.description}
                             </p>
-                        </div>
-
-                        {/* Map Location */}
-                        <div className="bg-white rounded-lg p-6 shadow-sm">
-                            <h2 className="text-xl font-semibold text-gray-900 mb-4">Map Location</h2>
-                            <div className="h-64 bg-gray-200 rounded-lg flex items-center justify-center">
-                                <p className="text-gray-500">Map placeholder</p>
-                            </div>
-                        </div>
-
-                        {/* Floor Plans */}
-                        <div className="bg-white rounded-lg p-6 shadow-sm">
-                            <h2 className="text-xl font-semibold text-gray-900 mb-4">Floor Plans</h2>
-                            <div className="flex flex-wrap gap-2 mb-4">
-                                {floorPlanTabs.map((tab, index) => (
-                                    <button
-                                        key={tab}
-                                        onClick={() => setActiveFloorPlan(index)}
-                                        className={`px-4 py-2 text-sm rounded-md transition-colors ${activeFloorPlan === index
-                                                ? "bg-[#1E3A5F] text-white"
-                                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                                            }`}
-                                    >
-                                        {tab}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center">
-                                <p className="text-gray-500">Floor plan {activeFloorPlan + 1} image</p>
-                            </div>
-                        </div>
-
-                        {/* Video */}
-                        <div className="bg-white rounded-lg p-6 shadow-sm">
-                            <h2 className="text-xl font-semibold text-gray-900 mb-4">Video</h2>
-                            <div className="relative h-64 sm:h-80 bg-gray-900 rounded-lg flex items-center justify-center">
-                                <div className="text-center text-white">
-                                    <div className="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center mx-auto mb-2">
-                                        <span className="text-2xl">▶</span>
-                                    </div>
-                                    <p className="text-sm text-gray-300">Property Video Tour</p>
-                                </div>
-                            </div>
                         </div>
 
                         {/* Reviews */}
@@ -351,7 +296,7 @@ export default function PropertyDetailPage() {
                                 <span className="text-sm text-gray-500">5.0 • {property.reviews.length} Reviews</span>
                             </div>
                             <div className="space-y-4">
-                                {property.reviews.map((review) => (
+                                {(property.reviews as any[]).map((review: any) => (
                                     <div key={review.id} className="flex gap-4 pb-4 border-b border-gray-100 last:border-0">
                                         <div className="relative w-12 h-12 rounded-full overflow-hidden flex-shrink-0">
                                             <Image

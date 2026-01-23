@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { HiOutlineShoppingCart, HiOutlineMenu, HiOutlineX } from "react-icons/hi";
 import { BsBuildings } from "react-icons/bs";
+import { useWeb3 } from "@/context/Web3Context";
 
 const navLinks = [
     { name: "Home", href: "/" },
@@ -16,6 +17,7 @@ const navLinks = [
 
 export default function Header() {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const { connectWallet, currentAccount } = useWeb3();
 
     return (
         <header className="sticky top-0 z-50 bg-white border-b border-gray-100">
@@ -42,15 +44,22 @@ export default function Header() {
 
                     {/* Right Section */}
                     <div className="hidden md:flex items-center gap-4">
+                        {currentAccount ? (
+                            <span className="text-sm font-medium text-[#1E3A5F] px-4 py-2 bg-gray-50 rounded-lg">
+                                {currentAccount.slice(0, 6)}...{currentAccount.slice(38)}
+                            </span>
+                        ) : (
+                            <button
+                                onClick={connectWallet}
+                                className="text-sm font-medium text-gray-600 hover:text-[#1E3A5F] transition-colors"
+                            >
+                                Connect Wallet
+                            </button>
+                        )}
+
                         <Link
-                            href="/signup"
-                            className="text-sm font-medium text-gray-600 hover:text-[#1E3A5F] transition-colors"
-                        >
-                            Sign Up
-                        </Link>
-                        <Link
-                            href="/listing/create"
-                            className="btn btn-primary text-sm"
+                            href="/create-listing"
+                            className="btn btn-primary text-sm px-4 py-2 bg-[#1E3A5F] text-white rounded-lg hover:bg-[#1a3354] transition-colors"
                         >
                             Create A Listing
                         </Link>
@@ -87,15 +96,25 @@ export default function Header() {
                                 </Link>
                             ))}
                             <div className="pt-4 border-t border-gray-100 flex flex-col gap-3">
+                                {currentAccount ? (
+                                    <span className="text-sm font-medium text-[#1E3A5F] text-center">
+                                        {currentAccount.slice(0, 6)}...{currentAccount.slice(38)}
+                                    </span>
+                                ) : (
+                                    <button
+                                        onClick={() => {
+                                            connectWallet();
+                                            setIsMobileMenuOpen(false);
+                                        }}
+                                        className="text-sm font-medium text-gray-600 hover:text-[#1E3A5F] transition-colors"
+                                    >
+                                        Connect Wallet
+                                    </button>
+                                )}
                                 <Link
-                                    href="/signup"
-                                    className="text-sm font-medium text-gray-600 hover:text-[#1E3A5F] transition-colors"
-                                >
-                                    Sign Up
-                                </Link>
-                                <Link
-                                    href="/listing/create"
-                                    className="btn btn-primary text-sm w-full"
+                                    href="/create-listing"
+                                    className="btn btn-primary text-sm w-full text-center px-4 py-2 bg-[#1E3A5F] text-white rounded-lg hover:bg-[#1a3354] transition-colors"
+                                    onClick={() => setIsMobileMenuOpen(false)}
                                 >
                                     Create A Listing
                                 </Link>
