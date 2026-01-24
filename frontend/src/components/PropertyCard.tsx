@@ -7,6 +7,7 @@ import { HiOutlineHeart, HiHeart, HiOutlineLocationMarker } from "react-icons/hi
 import { IoBedOutline, IoLayersOutline } from "react-icons/io5";
 import { LuBath } from "react-icons/lu";
 import { TbArrowsSort } from "react-icons/tb";
+import { useWeb3 } from "@/context/Web3Context";
 
 interface PropertyCardProps {
     id: string;
@@ -38,12 +39,11 @@ export default function PropertyCard({
     const [isFavorite, setIsFavorite] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
 
-    const formattedPrice = new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(price);
+    const { ethPrice } = useWeb3();
+
+    // Price is in ETH
+    const formattedPrice = `${price} ETH`;
+    const usdPrice = ethPrice ? (price * ethPrice).toLocaleString("en-US", { style: "currency", currency: "USD" }) : null;
 
     if (viewMode === "list") {
         return (
@@ -95,6 +95,7 @@ export default function PropertyCard({
                     <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
                         <div>
                             <span className="text-xl font-bold text-[#1E3A5F]">{formattedPrice}</span>
+                            {usdPrice && <span className="text-sm text-gray-500 ml-2">({usdPrice})</span>}
                             {priceType === "month" && (
                                 <span className="text-sm text-gray-500">/Month</span>
                             )}
@@ -196,6 +197,7 @@ export default function PropertyCard({
                 <div className="flex items-center justify-between pt-3 border-t border-gray-100">
                     <div>
                         <span className="text-lg font-bold text-[#1E3A5F]">{formattedPrice}</span>
+                        {usdPrice && <span className="text-xs text-gray-500 ml-1">({usdPrice})</span>}
                         {priceType === "month" && (
                             <span className="text-xs text-gray-500"> /Month</span>
                         )}

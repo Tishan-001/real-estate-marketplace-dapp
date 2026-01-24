@@ -2,9 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { HiOutlineEye, HiOutlineEyeOff } from "react-icons/hi";
+import toast from "react-hot-toast";
+
+import { useWeb3 } from "@/context/Web3Context";
 
 export default function SignUpPage() {
+    const router = useRouter();
+    const { connectWallet, currentAccount, registerUser } = useWeb3();
     const [formData, setFormData] = useState({
         username: "",
         email: "",
@@ -15,6 +21,7 @@ export default function SignUpPage() {
     const [showRepeatPassword, setShowRepeatPassword] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isLoading, setIsLoading] = useState(false);
+    const [status, setStatus] = useState("");
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -60,13 +67,41 @@ export default function SignUpPage() {
         if (!validate()) return;
 
         setIsLoading(true);
+        const loadingToast = toast.loading("Checking Wallet...");
 
-        // Simulate API call
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        try {
+            // 1. Connect Wallet if not connected
+            let account = currentAccount;
+            if (!account) {
+                await connectWallet();
+                const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+                account = accounts[0];
+            }
 
-        console.log("Sign up:", formData);
-        setIsLoading(false);
-        // Redirect to sign in or dashboard
+            if (!account) {
+                toast.error("Please connect your MetaMask wallet.", { id: loadingToast });
+                setIsLoading(false);
+                return;
+            }
+
+            toast.loading("Registering User...", { id: loadingToast });
+            await registerUser(formData.username, formData.email);
+
+            toast.success("Success! Redirecting...", { id: loadingToast });
+            console.log("Registered:", formData);
+            // Redirect to home
+            setTimeout(() => {
+                router.push("/");
+            }, 1000);
+
+        } catch (error: any) {
+            console.error("Registration failed", error);
+            const errorMsg = error.message || "Registration failed. Please try again.";
+            toast.error(errorMsg, { id: loadingToast });
+            setErrors((prev) => ({ ...prev, global: errorMsg }));
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -81,6 +116,12 @@ export default function SignUpPage() {
                         </p>
                     </div>
 
+                    {errors.global && (
+                        <div className="mb-4 p-3 text-red-700 bg-red-100 rounded-md text-sm">
+                            {errors.global}
+                        </div>
+                    )}
+
                     {/* Form */}
                     <form onSubmit={handleSubmit} className="space-y-5">
                         {/* Username Input */}
@@ -92,8 +133,8 @@ export default function SignUpPage() {
                                 value={formData.username}
                                 onChange={handleChange}
                                 className={`w-full px-4 py-3 border rounded-md text-sm focus:outline-none transition-colors ${errors.username
-                                        ? "border-red-500 focus:border-red-500"
-                                        : "border-gray-300 focus:border-[#1E3A5F]"
+                                    ? "border-red-500 focus:border-red-500"
+                                    : "border-gray-300 focus:border-[#1E3A5F]"
                                     }`}
                             />
                             {errors.username && (
@@ -110,8 +151,8 @@ export default function SignUpPage() {
                                 value={formData.email}
                                 onChange={handleChange}
                                 className={`w-full px-4 py-3 border rounded-md text-sm focus:outline-none transition-colors ${errors.email
-                                        ? "border-red-500 focus:border-red-500"
-                                        : "border-gray-300 focus:border-[#1E3A5F]"
+                                    ? "border-red-500 focus:border-red-500"
+                                    : "border-gray-300 focus:border-[#1E3A5F]"
                                     }`}
                             />
                             {errors.email && (
@@ -129,8 +170,8 @@ export default function SignUpPage() {
                                     value={formData.password}
                                     onChange={handleChange}
                                     className={`w-full px-4 py-3 pr-10 border rounded-md text-sm focus:outline-none transition-colors ${errors.password
-                                            ? "border-red-500 focus:border-red-500"
-                                            : "border-gray-300 focus:border-[#1E3A5F]"
+                                        ? "border-red-500 focus:border-red-500"
+                                        : "border-gray-300 focus:border-[#1E3A5F]"
                                         }`}
                                 />
                                 <button
@@ -160,8 +201,8 @@ export default function SignUpPage() {
                                     value={formData.repeatPassword}
                                     onChange={handleChange}
                                     className={`w-full px-4 py-3 pr-10 border rounded-md text-sm focus:outline-none transition-colors ${errors.repeatPassword
-                                            ? "border-red-500 focus:border-red-500"
-                                            : "border-gray-300 focus:border-[#1E3A5F]"
+                                        ? "border-red-500 focus:border-red-500"
+                                        : "border-gray-300 focus:border-[#1E3A5F]"
                                         }`}
                                 />
                                 <button
@@ -187,7 +228,7 @@ export default function SignUpPage() {
                             disabled={isLoading}
                             className="w-full py-3 bg-[#1E3A5F] text-white text-sm font-medium rounded-md hover:bg-[#1a3354] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {isLoading ? "Creating account..." : "Sign Up"}
+                            {isLoading ? status || "Processing..." : "Sign Up"}
                         </button>
                     </form>
 

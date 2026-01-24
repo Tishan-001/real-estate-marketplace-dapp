@@ -55,18 +55,41 @@ contract RealEstate {
         uint256 numberOfReviews;
     }
 
-    // Mappings for Reviews
+    struct User {
+        string username;
+        string email;
+        bool isRegistered;
+    }
+
+    // Mappings for Reviews and Users
 
     mapping(uint256 => Review[]) private reviews;
     mapping(address => Review[]) private userReviews;
     mapping(uint256 => Product) private products;
+    mapping(address => User) private users;
 
     uint256 public reviewsCounter;
 
     event ReviewAdded(address indexed reviewer, uint256 indexed productId, uint256 rating, string comment);
     event ReviewLiked(uint256 indexed productId, uint256 indexed reviewIndex, address indexed liker, uint256 likes);
+    event UserRegistered(address indexed user, string username);
     
     // Function in contract
+
+    function registerUser(string memory _username, string memory _email) external {
+        require(!users[msg.sender].isRegistered, "User already registered");
+        require(bytes(_username).length > 0, "Username is required");
+        require(bytes(_email).length > 0, "Email is required");
+
+        users[msg.sender] = User(_username, _email, true);
+        
+        emit UserRegistered(msg.sender, _username);
+    }
+
+    function getUser(address _user) external view returns (string memory, string memory, bool) {
+        User memory user = users[_user];
+        return (user.username, user.email, user.isRegistered);
+    }
 
     function listProperty(
         address _owner, 
@@ -88,6 +111,7 @@ contract RealEstate {
         string[] memory _amenities
     ) external returns (uint256){
 
+            require(users[msg.sender].isRegistered, "User must be registered to list a property");
             require(_price > 0, "Price must be greater than 0.");
 
             uint256 propertyId = propertyIndex++;
@@ -180,6 +204,7 @@ contract RealEstate {
         uint256 _propertyId
     ) external payable{
 
+        require(users[msg.sender].isRegistered, "User must be registered to buy a property");
         uint256 amount = msg.value;
 
         Property storage existingProperty = properties[_propertyId];
@@ -289,6 +314,7 @@ contract RealEstate {
         address _user
     ) external{
 
+        require(users[msg.sender].isRegistered, "User must be registered to add a review");
         require(_rating >= 1 && _rating <= 5, "Rating must be between 1 and 5.");
 
         Property storage propertyItem = properties[_propertyId];

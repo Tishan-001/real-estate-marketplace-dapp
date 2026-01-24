@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   description: "Discover your dream home with RealPro. Browse thousands of properties for rent and sale.",
 };
 
+import { Toaster } from "react-hot-toast";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -24,6 +26,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} antialiased`} suppressHydrationWarning>
         <Web3Provider>
+          <Toaster position="top-right" reverseOrder={false} />
           <Header />
           <main className="min-h-screen">
             {children}

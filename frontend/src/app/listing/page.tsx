@@ -34,7 +34,7 @@ export default function ListingPage() {
                 sqft: item.sqft,
                 price: parseFloat(item.price), // ensure it's number
                 priceType: item.priceType || "month",
-                image: item.images && item.images.length > 0 ? item.images[0] : "https://via.placeholder.com/400",
+                image: item.images && item.images.length > 0 ? item.images[0] : "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=400",
                 status: item.status,
             }));
 

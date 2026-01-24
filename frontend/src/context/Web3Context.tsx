@@ -17,8 +17,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
     const [currentAccount, setCurrentAccount] = useState<string | null>(null);
     const [contract, setContract] = useState<ethers.Contract | null>(null);
 
-    // TODO: Replace with deployed contract address
-    const contractAddress = "0x33f8FFE9C232B222f8D7c30506546E0662033062"; // Sepolia
+    const contractAddress = "0x06C9f331C41Fde4F671d59C2855F7Fced6061F6a"; // Sepolia
 
     const checkIfWalletIsConnected = async () => {
         try {
@@ -27,9 +26,14 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
             const accounts = await window.ethereum.request({ method: "eth_accounts" });
 
             if (accounts.length) {
+                // Check if user has explicitly disconnected
+                if (localStorage.getItem("walletDisconnected") === "true") {
+                    console.log("User explicitly disconnected");
+                    return;
+                }
+
                 const account = accounts[0];
                 setCurrentAccount(account);
-                // setupContract();
             } else {
                 console.log("No authorized account found");
             }
@@ -44,10 +48,16 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
 
             const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
 
+            localStorage.removeItem("walletDisconnected");
             setCurrentAccount(accounts[0]);
         } catch (error) {
             console.log(error);
         }
+    };
+
+    const disconnect = () => {
+        localStorage.setItem("walletDisconnected", "true");
+        setCurrentAccount(null);
     };
 
     const getEtherumContract = async () => {
@@ -135,7 +145,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
                 currency: property.currency,
                 priceType: property.priceType,
                 beds: property.beds.toNumber(),
-                baths: property.baths, // string
+                baths: property.baths,
                 sqft: property.sqft.toNumber(),
                 parking: property.parking.toNumber(),
                 kitchen: property.kitchen.toNumber(),
@@ -157,8 +167,6 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
 
             const property = await contract.getProperty(id);
 
-            // property is the tuple return
-            // mapping manually based on return order in contract
             return {
                 propertyId: property[0].toNumber(),
                 owner: property[1],
@@ -185,8 +193,116 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
         }
     }
 
+    const registerUser = async (username: string, email: string) => {
+        try {
+            const contract = await getEtherumContract();
+            if (!contract) return;
+
+            const transaction = await contract.registerUser(username, email);
+            await transaction.wait();
+
+            return transaction;
+        } catch (error) {
+            console.log("Error registering user", error);
+            throw error;
+        }
+    };
+
+    const getUser = async (address: string) => {
+        try {
+            const contract = await getEtherumContract();
+            if (!contract) return null;
+
+            const user = await contract.getUser(address);
+            return {
+                username: user[0],
+                email: user[1],
+                isRegistered: user[2]
+            };
+        } catch (error) {
+            console.log("Error fetching user", error);
+            return null;
+        }
+    };
+
+    const getProductReviews = async (productId: number) => {
+        try {
+            const contract = await getEtherumContract();
+            if (!contract) return [];
+
+            const reviews = await contract.getProductReviews(productId);
+
+            const parsedReviews = reviews.map((review: any) => ({
+                reviewer: review.reviewer,
+                productId: review.productId.toNumber(),
+                rating: review.rating.toNumber(),
+                comment: review.comment,
+                likes: review.likes.toNumber()
+            }));
+
+            return parsedReviews;
+        } catch (error) {
+            console.log("Error fetching reviews", error);
+            return [];
+        }
+    }
+
+    const buyProperty = async (propertyId: number, price: string) => {
+        try {
+            const contract = await getEtherumContract();
+            if (!contract) return;
+
+            const priceWei = ethers.utils.parseUnits(price, "ether");
+
+            const transaction = await contract.buyProperty(currentAccount, propertyId, {
+                value: priceWei,
+            });
+
+            await transaction.wait();
+            console.log("Property Bought", transaction);
+            return transaction;
+        } catch (error) {
+            console.log("Error buying property", error);
+            throw error;
+        }
+    };
+
+    const addReview = async (propertyId: number, rating: number, comment: string) => {
+        try {
+            const contract = await getEtherumContract();
+            if (!contract) return;
+
+            const transaction = await contract.addReview(
+                currentAccount,
+                propertyId,
+                rating,
+                comment,
+                currentAccount
+            );
+
+            await transaction.wait();
+            console.log("Review Added", transaction);
+            return transaction;
+        } catch (error) {
+            console.log("Error adding review", error);
+            throw error;
+        }
+    };
+
+    const [ethPrice, setEthPrice] = useState<number | null>(null);
+
     useEffect(() => {
         checkIfWalletIsConnected();
+        const fetchEthPrice = async () => {
+            try {
+                const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd");
+                const data = await res.json();
+                setEthPrice(data.ethereum.usd);
+            } catch (error) {
+                console.error("Failed to fetch ETH price", error);
+            }
+        };
+        fetchEthPrice();
     }, []);
 
     return (
@@ -195,7 +311,14 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
             currentAccount,
             listProperty,
             getAllProperties,
-            getProperty
+            getProperty,
+            registerUser,
+            getUser,
+            getProductReviews,
+            buyProperty,
+            addReview,
+            disconnect,
+            ethPrice
         }}>
             {children}
         </Web3Context.Provider>

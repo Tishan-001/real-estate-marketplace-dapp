@@ -4,8 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { HiOutlineSearch, HiOutlineLocationMarker } from "react-icons/hi";
 import { BsHouseDoor, BsBuilding, BsKey } from "react-icons/bs";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PropertyCard from "@/components/PropertyCard";
+import { useWeb3 } from "@/context/Web3Context";
 
 // Mock data
 const latestProperties = [
@@ -124,6 +125,77 @@ const services = [
 export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"rent" | "sale">("rent");
+  const { getAllProperties, getUser } = useWeb3();
+  const [recentProperties, setRecentProperties] = useState<any[]>([]);
+  const [agents, setAgents] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      const allProperties = await getAllProperties();
+
+      // 1. Recent Listings (Last 3)
+      // Reverse copy of array to get specific latest
+      const reversedProps = [...allProperties].reverse();
+      const recent = reversedProps.slice(0, 3).map((item: any) => ({
+        id: item.propertyId.toString(),
+        title: item.title,
+        location: item.location,
+        beds: item.beds,
+        baths: item.baths,
+        sqft: item.sqft,
+        price: parseFloat(item.price),
+        priceType: item.priceType || "month",
+        image: item.images && item.images.length > 0 ? item.images[0] : "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800",
+        status: item.status,
+      }));
+      setRecentProperties(recent);
+
+      // 2. Agents (Unique Owners)
+      const uniqueOwners = Array.from(new Set(allProperties.map((p: any) => p.owner)));
+      const agentsData = await Promise.all(
+        uniqueOwners.map(async (address: unknown) => {
+          const user = await getUser(address as string);
+          return {
+            name: user?.username || "Unknown Agent",
+            role: "Real Estate Agent", // Default role
+            image: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400", // Placeholder agent image
+            address: address
+          };
+        })
+      );
+      // Limit to 4 agents for display
+      setAgents(agentsData.slice(0, 4));
+
+      // 3. Explore (Categories)
+      // Simple static mapping for now, or dynamic if we want only used categories
+      // Let's stick to the visible categories but maybe verify if they exist? 
+      // For now, let's keep the static categories but ensure they link to search
+      // Actually, user requested "update based on blockchain", so let's try to derive them or keep generic if empty
+      const distinctCategories = Array.from(new Set(allProperties.map((p: any) => p.category)));
+      // If we have data, use it, else fallback to static constants for better UI on empty state
+      if (distinctCategories.length > 0) {
+        const dynamicCats = distinctCategories.map((cat: any) => ({
+          name: cat.charAt(0).toUpperCase() + cat.slice(1),
+          image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600" // Generic image for now
+        }));
+        setCategories(dynamicCats.slice(0, 4));
+      } else {
+        setCategories([
+          { name: "Apartment", image: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=600" },
+          { name: "House", image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600" },
+          { name: "Villa", image: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600" },
+          { name: "Condo", image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600" },
+        ]);
+      }
+
+      setIsLoading(false);
+    };
+
+    fetchData();
+  }, [getAllProperties, getUser]);
 
   return (
     <div>
@@ -153,8 +225,8 @@ export default function HomePage() {
                 <button
                   onClick={() => setActiveTab("rent")}
                   className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${activeTab === "rent"
-                      ? "bg-[#1E3A5F] text-white"
-                      : "text-gray-600 hover:bg-gray-100"
+                    ? "bg-[#1E3A5F] text-white"
+                    : "text-gray-600 hover:bg-gray-100"
                     }`}
                 >
                   For Rent
@@ -162,8 +234,8 @@ export default function HomePage() {
                 <button
                   onClick={() => setActiveTab("sale")}
                   className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${activeTab === "sale"
-                      ? "bg-[#1E3A5F] text-white"
-                      : "text-gray-600 hover:bg-gray-100"
+                    ? "bg-[#1E3A5F] text-white"
+                    : "text-gray-600 hover:bg-gray-100"
                     }`}
                 >
                   For Sale
@@ -202,11 +274,17 @@ export default function HomePage() {
             </p>
             <h2 className="text-3xl font-bold text-gray-900">Latest Property</h2>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {latestProperties.map((property) => (
-              <PropertyCard key={property.id} {...property} viewMode="grid" />
-            ))}
-          </div>
+          {isLoading ? (
+            <div className="text-center py-10">Loading listings...</div>
+          ) : recentProperties.length === 0 ? (
+            <div className="text-center py-10 text-gray-500">No properties listed yet.</div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {recentProperties.map((property) => (
+                <PropertyCard key={property.id} {...property} viewMode="grid" />
+              ))}
+            </div>
+          )}
           <div className="text-center mt-8">
             <Link
               href="/listing"
@@ -294,7 +372,7 @@ export default function HomePage() {
             <h2 className="text-3xl font-bold text-gray-900">Property In Your Area</h2>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {propertyTypes.map((type) => (
+            {categories.map((type) => (
               <Link
                 key={type.name}
                 href="/listing"
@@ -326,34 +404,34 @@ export default function HomePage() {
               </p>
               <h2 className="text-3xl font-bold text-gray-900">Meet Our Agents</h2>
             </div>
-            <Link
-              href="/agents"
-              className="text-[#1E3A5F] text-sm font-medium hover:underline"
-            >
-              View All Agents →
-            </Link>
+            {/* View All Agents link if we had an agents page */}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {agents.map((agent) => (
-              <div
-                key={agent.name}
-                className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow"
-              >
-                <div className="relative h-64">
-                  <Image
-                    src={agent.image}
-                    alt={agent.name}
-                    fill
-                    className="object-cover"
-                  />
+          {agents.length === 0 ? (
+            <div className="text-center py-10 text-gray-500">No agents registered yet.</div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {agents.map((agent: any) => (
+                <div
+                  key={agent.address}
+                  className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+                >
+                  <div className="relative h-64">
+                    <Image
+                      src={agent.image}
+                      alt={agent.name}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="p-4 text-center">
+                    <h3 className="font-semibold text-gray-900">{agent.name}</h3>
+                    <p className="text-sm text-gray-500">{agent.role}</p>
+                    <p className="text-xs text-gray-400 mt-1 truncate px-4">{agent.address}</p>
+                  </div>
                 </div>
-                <div className="p-4 text-center">
-                  <h3 className="font-semibold text-gray-900">{agent.name}</h3>
-                  <p className="text-sm text-gray-500">{agent.role}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

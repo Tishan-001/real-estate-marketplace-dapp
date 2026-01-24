@@ -7,6 +7,7 @@ import { HiArrowLeft, HiUpload } from "react-icons/hi";
 import { useWeb3 } from "@/context/Web3Context";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import toast from "react-hot-toast";
 
 export default function CreateListingPage() {
     const { listProperty, currentAccount } = useWeb3();
@@ -59,10 +60,15 @@ export default function CreateListingPage() {
     };
 
     const uploadToCloudinary = async (file: File) => {
+        const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "";
+        const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "";
+
+        console.log("DEBUG: Cloudinary Config:", { cloudName, uploadPreset });
+
         const formData = new FormData();
         formData.append("file", file);
-        formData.append("upload_preset", process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "");
-        formData.append("cloud_name", process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "");
+        formData.append("upload_preset", uploadPreset);
+        formData.append("cloud_name", cloudName);
 
         try {
             const res = await axios.post(
@@ -70,8 +76,12 @@ export default function CreateListingPage() {
                 formData
             );
             return res.data.secure_url;
-        } catch (error) {
+        } catch (error: any) {
             console.error("Error uploading image:", error);
+            if (error.response) {
+                console.error("Cloudinary Error Details:", error.response.data);
+                alert(`Upload Failed: ${error.response.data.error?.message || "Unknown Error"}`);
+            }
             return null;
         }
     };
@@ -80,12 +90,14 @@ export default function CreateListingPage() {
         e.preventDefault();
 
         if (!currentAccount) {
-            alert("Please connect your wallet first!");
+            toast.error("Please connect your wallet first!");
             return;
         }
 
         setIsLoading(true);
         setUploading(true);
+
+        const loadingToast = toast.loading("Uploading images...");
 
         try {
             // Upload images first
@@ -100,9 +112,11 @@ export default function CreateListingPage() {
             const validImageUrls = uploadedImageUrls.filter((url) => url !== null);
 
             if (validImageUrls.length === 0 && images.length > 0) {
-                alert("Failed to upload images. Please check your connection or Cloudinary configuration.");
+                toast.error("Failed to upload images. Check connection.", { id: loadingToast });
                 return;
             }
+
+            toast.loading("Creating listing on blockchain...", { id: loadingToast });
 
             const formToSubmit = {
                 title: formData.title,
@@ -120,15 +134,15 @@ export default function CreateListingPage() {
                 kitchen: Number(formData.kitchen),
                 yearBuilt: Number(formData.yearBuilt),
                 amenities: formData.features,
-                images: validImageUrls.length > 0 ? validImageUrls : ["https://via.placeholder.com/400"]
+                images: validImageUrls.length > 0 ? validImageUrls : ["https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=400"]
             };
 
             await listProperty(formToSubmit);
-            alert("Property listed successfully on the blockchain!");
+            toast.success("Property listed successfully!", { id: loadingToast });
             router.push("/");
         } catch (error) {
             console.error("Error creating listing:", error);
-            alert("Failed to create listing. See console for details.");
+            toast.error("Failed to create listing.", { id: loadingToast });
         } finally {
             setIsLoading(false);
             setUploading(false);

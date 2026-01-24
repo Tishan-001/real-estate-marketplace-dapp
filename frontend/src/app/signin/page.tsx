@@ -2,9 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { HiOutlineExclamationCircle, HiOutlineEye, HiOutlineEyeOff } from "react-icons/hi";
+import { useRouter } from "next/navigation";
+import { HiOutlineEye, HiOutlineEyeOff } from "react-icons/hi";
+import toast from "react-hot-toast";
+import { useWeb3 } from "@/context/Web3Context";
 
 export default function SignInPage() {
+    const router = useRouter();
+    const { connectWallet, currentAccount, getUser } = useWeb3();
     const [formData, setFormData] = useState({
         account: "",
         password: "",
@@ -13,6 +18,7 @@ export default function SignInPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    const [status, setStatus] = useState("");
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value, type, checked } = e.target;
@@ -28,20 +34,42 @@ export default function SignInPage() {
         e.preventDefault();
         setIsLoading(true);
         setError("");
+        const loadingToast = toast.loading("Connecting Wallet...");
 
-        // Simulate API call
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        try {
+            // 1. Connect Wallet if not connected
+            let account = currentAccount;
+            if (!account) {
+                await connectWallet();
+                const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+                account = accounts[0];
+            }
 
-        // Simulate validation error
-        if (!formData.account.includes("@")) {
-            setError("Unknown Email Address. Check Again Or Try Your Username.");
+            if (!account) {
+                toast.error("Please connect your MetaMask wallet.", { id: loadingToast });
+                setIsLoading(false);
+                return;
+            }
+
+            // 2. Check Valid User
+            toast.loading("Verifying Account...", { id: loadingToast });
+            const user = await getUser(account);
+
+            if (user && user.isRegistered) {
+                toast.success("Success! Redirecting...", { id: loadingToast });
+                setTimeout(() => {
+                    router.push("/");
+                }, 1000);
+            } else {
+                toast.error("Account not found. Please Register first.", { id: loadingToast });
+                setIsLoading(false);
+            }
+
+        } catch (err: any) {
+            console.error("Login failed", err);
+            toast.error("Failed to connect wallet.", { id: loadingToast });
             setIsLoading(false);
-            return;
         }
-
-        console.log("Sign in:", formData);
-        setIsLoading(false);
-        // Redirect to home or dashboard
     };
 
     return (
@@ -66,17 +94,8 @@ export default function SignInPage() {
                                 placeholder="Account"
                                 value={formData.account}
                                 onChange={handleChange}
-                                className={`w-full px-4 py-3 border rounded-md text-sm focus:outline-none transition-colors ${error
-                                        ? "border-red-500 focus:border-red-500"
-                                        : "border-gray-300 focus:border-[#1E3A5F]"
-                                    }`}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-md text-sm focus:outline-none focus:border-[#1E3A5F] transition-colors"
                             />
-                            {error && (
-                                <div className="flex items-center gap-1 mt-2 text-red-500">
-                                    <HiOutlineExclamationCircle className="w-4 h-4" />
-                                    <span className="text-xs">{error}</span>
-                                </div>
-                            )}
                         </div>
 
                         {/* Password Input */}

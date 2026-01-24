@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -27,15 +28,21 @@ const floorPlanTabs = ["Main Floor Plan", "First Floor Plan", "2nd Floor Plan", 
 export default function PropertyDetailPage() {
     const params = useParams();
     const { id } = params;
-    const { getProperty, getAllProperties } = useWeb3();
+    const { getProperty, getAllProperties, getUser, getProductReviews, buyProperty, addReview, currentAccount, ethPrice } = useWeb3();
     const [property, setProperty] = useState<any>(null);
     const [similarProperties, setSimilarProperties] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     const [isFavorite, setIsFavorite] = useState(false);
     const [selectedImage, setSelectedImage] = useState(0);
-    const [activeFloorPlan, setActiveFloorPlan] = useState(0);
     const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
+
+    // Review Form State
+    const [showReviewForm, setShowReviewForm] = useState(false);
+    const [reviewRating, setReviewRating] = useState(5);
+    const [reviewComment, setReviewComment] = useState("");
+    const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+    const [isBuying, setIsBuying] = useState(false);
 
     useEffect(() => {
         const fetchPropertyData = async () => {
@@ -46,13 +53,37 @@ export default function PropertyDetailPage() {
             const data = await getProperty(Number(id));
 
             if (data) {
+                // Fetch Owner Profile
+                let ownerName = "Blockchain Seller";
+                let ownerEmail = "";
+                const ownerProfile = await getUser(data.owner);
+                if (ownerProfile) {
+                    if (ownerProfile.username) ownerName = ownerProfile.username;
+                    if (ownerProfile.email) ownerEmail = ownerProfile.email;
+                }
+
+                // Fetch Reviews
+                const reviewsData = await getProductReviews(Number(id));
+                const formattedReviews = await Promise.all(reviewsData.map(async (review: any) => {
+                    const reviewerProfile = await getUser(review.reviewer);
+                    return {
+                        id: review.reviewer + review.productId, // pseudo unique id
+                        name: reviewerProfile?.username || "Anonymous User",
+                        rating: review.rating,
+                        comment: review.comment,
+                        image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+                        reviewerAddress: review.reviewer
+                    };
+                }));
+
                 // Map contract data to UI format
                 const mappedProperty = {
                     id: data.propertyId.toString(),
                     title: data.title,
                     location: data.location,
                     price: parseFloat(data.price),
-                    pricePerSqft: Math.round(parseFloat(data.price) / data.sqft), // Calculate if not available
+                    rawPrice: data.price, // Store raw price for buying
+                    pricePerSqft: data.sqft > 0 ? Math.round(parseFloat(data.price) / data.sqft) : 0,
                     beds: data.beds,
                     baths: data.baths,
                     parking: data.parking,
@@ -61,7 +92,7 @@ export default function PropertyDetailPage() {
                     yearBuilt: data.yearBuilt,
                     status: data.status,
                     type: data.category,
-                    images: data.images && data.images.length > 0 ? data.images : ["https://via.placeholder.com/800"],
+                    images: data.images && data.images.length > 0 ? data.images : ["https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800"],
                     information: {
                         type: data.category,
                         status: data.status,
@@ -75,17 +106,19 @@ export default function PropertyDetailPage() {
                     amenities: data.amenities,
                     description: data.description,
                     agent: {
-                        name: "Blockchain Seller", // Logic to fetch agent/owner info if available
+                        name: ownerName,
+                        address: data.owner,
+                        email: ownerEmail,
                         phone: "Contact via Email",
                         image: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200", // placeholder
                         rating: 5,
-                        reviews: 1,
+                        reviews: formattedReviews.length,
                     },
-                    reviews: [], // Reviews not yet implemented in fetch
+                    reviews: formattedReviews,
                 };
                 setProperty(mappedProperty);
 
-                // Fetch similar properties (naive implementation: fetch all and take first 3 excluding current)
+                // Fetch similar properties
                 const allProps = await getAllProperties();
                 const similar = allProps
                     .filter((p: any) => p.propertyId !== Number(id))
@@ -99,7 +132,7 @@ export default function PropertyDetailPage() {
                         sqft: item.sqft,
                         price: parseFloat(item.price),
                         priceType: item.priceType || "month",
-                        image: item.images && item.images.length > 0 ? item.images[0] : "https://via.placeholder.com/400",
+                        image: item.images && item.images.length > 0 ? item.images[0] : "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=400",
                         status: item.status,
                     }));
 
@@ -110,7 +143,45 @@ export default function PropertyDetailPage() {
         };
 
         fetchPropertyData();
-    }, [id, getProperty, getAllProperties]);
+    }, [id, getProperty, getAllProperties, getUser, getProductReviews]);
+
+    const handleBuyProperty = async () => {
+        if (!currentAccount) return toast.error("Please connect wallet");
+        try {
+            const loadingToast = toast.loading("Processing purchase...");
+            setIsBuying(true);
+            await buyProperty(Number(id), property.rawPrice);
+            toast.success("Property purchased successfully!", { id: loadingToast });
+            // Refresh data
+            window.location.reload();
+        } catch (error) {
+            console.error(error);
+            toast.error("Error purchasing property");
+        } finally {
+            setIsBuying(false);
+        }
+    };
+
+    const handleSubmitReview = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!currentAccount) return toast.error("Please connect wallet");
+
+        try {
+            const loadingToast = toast.loading("Submitting review...");
+            setIsSubmittingReview(true);
+            await addReview(Number(id), reviewRating, reviewComment);
+            toast.success("Review added successfully!", { id: loadingToast });
+            setReviewComment("");
+            setShowReviewForm(false);
+            // Refresh data
+            window.location.reload();
+        } catch (error) {
+            console.error(error);
+            toast.error("Error adding review");
+        } finally {
+            setIsSubmittingReview(false);
+        }
+    };
 
     if (isLoading) {
         return <div className="min-h-screen flex items-center justify-center">Loading Property Details...</div>;
@@ -120,12 +191,10 @@ export default function PropertyDetailPage() {
         return <div className="min-h-screen flex items-center justify-center">Property not found.</div>;
     }
 
-    const formattedPrice = new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(property.price);
+    const formattedPrice = `${property.price} ETH`;
+    const usdPrice = ethPrice ? (property.price * ethPrice).toLocaleString("en-US", { style: "currency", currency: "USD" }) : null;
+
+    const isOwner = currentAccount && property.agent.address && currentAccount.toLowerCase() === property.agent.address.toLowerCase();
 
     return (
         <div className="bg-gray-50 min-h-screen">
@@ -160,6 +229,7 @@ export default function PropertyDetailPage() {
                     </div>
                     <div className="text-right">
                         <p className="text-2xl sm:text-3xl font-bold text-[#1E3A5F]">{formattedPrice}</p>
+                        {usdPrice && <p className="text-sm text-gray-500">~ {usdPrice}</p>}
                     </div>
                 </div>
 
@@ -283,18 +353,60 @@ export default function PropertyDetailPage() {
                         <div className="bg-white rounded-lg p-6 shadow-sm">
                             <div className="flex items-center justify-between mb-6">
                                 <h2 className="text-xl font-semibold text-gray-900">What Our Customers Say</h2>
-                                <button className="px-4 py-2 bg-[#1E3A5F] text-white text-sm font-medium rounded-md hover:bg-[#1a3354] transition-colors">
-                                    Add Review
+                                <div className="flex items-center gap-2">
+                                    <span className="text-lg font-bold text-gray-900">5.0</span>
+                                    <div className="flex">
+                                        <HiStar className="w-5 h-5 text-yellow-400" />
+                                    </div>
+                                    <span className="text-sm text-gray-500">({property.reviews.length} Reviews)</span>
+                                </div>
+                                <button
+                                    onClick={() => setShowReviewForm(!showReviewForm)}
+                                    className="px-4 py-2 bg-[#1E3A5F] text-white text-sm font-medium rounded-md hover:bg-[#1a3354] transition-colors"
+                                >
+                                    {showReviewForm ? "Cancel" : "Add Review"}
                                 </button>
                             </div>
-                            <div className="flex items-center gap-4 mb-6">
-                                <div className="flex items-center">
-                                    {[...Array(5)].map((_, i) => (
-                                        <HiStar key={i} className="w-5 h-5 text-yellow-400" />
-                                    ))}
-                                </div>
-                                <span className="text-sm text-gray-500">5.0 • {property.reviews.length} Reviews</span>
-                            </div>
+
+                            {/* Add Review Form */}
+                            {showReviewForm && (
+                                <form onSubmit={handleSubmitReview} className="mb-8 p-4 bg-gray-50 rounded-lg">
+                                    <div className="mb-4">
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Rating</label>
+                                        <div className="flex gap-2">
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                                <button
+                                                    key={star}
+                                                    type="button"
+                                                    onClick={() => setReviewRating(star)}
+                                                    className="focus:outline-none"
+                                                >
+                                                    <HiStar className={`w-6 h-6 ${star <= reviewRating ? 'text-yellow-400' : 'text-gray-300'}`} />
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="mb-4">
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Comment</label>
+                                        <textarea
+                                            value={reviewComment}
+                                            onChange={(e) => setReviewComment(e.target.value)}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#1E3A5F]"
+                                            rows={3}
+                                            placeholder="Write your review here..."
+                                            required
+                                        />
+                                    </div>
+                                    <button
+                                        type="submit"
+                                        disabled={isSubmittingReview}
+                                        className="px-4 py-2 bg-[#1E3A5F] text-white text-sm font-medium rounded-md hover:bg-[#1a3354] transition-colors disabled:opacity-50"
+                                    >
+                                        {isSubmittingReview ? "Submitting..." : "Submit Review"}
+                                    </button>
+                                </form>
+                            )}
+
                             <div className="space-y-4">
                                 {(property.reviews as any[]).map((review: any) => (
                                     <div key={review.id} className="flex gap-4 pb-4 border-b border-gray-100 last:border-0">
@@ -353,13 +465,24 @@ export default function PropertyDetailPage() {
                             </div>
 
                             <div className="text-2xl font-bold text-[#1E3A5F] mb-1">{formattedPrice}</div>
+                            {usdPrice && <p className="text-sm text-gray-500 mb-1">~ {usdPrice}</p>}
                             <p className="text-sm text-gray-500 mb-6">${property.pricePerSqft}/sq ft</p>
 
                             <div className="space-y-3">
-                                <button className="w-full py-3 bg-[#1E3A5F] text-white text-sm font-medium rounded-md hover:bg-[#1a3354] transition-colors flex items-center justify-center gap-2">
-                                    <HiOutlinePhone className="w-5 h-5" />
-                                    Call Us Now !
-                                </button>
+                                {isOwner ? (
+                                    <div className="w-full py-3 bg-gray-100 text-gray-500 text-sm font-medium rounded-md text-center">
+                                        You own this property
+                                    </div>
+                                ) : (
+                                    <button
+                                        onClick={handleBuyProperty}
+                                        disabled={isBuying}
+                                        className="w-full py-3 bg-[#1E3A5F] text-white text-sm font-medium rounded-md hover:bg-[#1a3354] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                                    >
+                                        {isBuying ? "Processing..." : "Buy Property"}
+                                    </button>
+                                )}
+
                                 <button
                                     onClick={() => setIsMessageModalOpen(true)}
                                     className="w-full py-3 border border-[#1E3A5F] text-[#1E3A5F] text-sm font-medium rounded-md hover:bg-[#1E3A5F] hover:text-white transition-colors flex items-center justify-center gap-2"

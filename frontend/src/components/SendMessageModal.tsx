@@ -3,10 +3,13 @@
 import { useState } from "react";
 import Image from "next/image";
 import { HiOutlineX, HiOutlinePhone } from "react-icons/hi";
+import emailjs from "@emailjs/browser";
+import toast from "react-hot-toast";
 
 interface Agent {
     name: string;
     phone: string;
+    email: string;
     image: string;
 }
 
@@ -34,14 +37,42 @@ export default function SendMessageModal({ isOpen, onClose, agent }: SendMessage
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
+        const loadingToast = toast.loading("Sending message...");
 
-        // Simulate API call
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        try {
+            // Check if environment variables are set
+            const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || "";
+            const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || "";
+            const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || "";
 
-        console.log("Message sent:", formData);
-        setIsSubmitting(false);
-        setFormData({ name: "", email: "", phone: "", message: "" });
-        onClose();
+            if (!serviceId || !templateId || !publicKey) {
+                // If not configured, fall back to mailto for now or show warning
+                const mailtoLink = `mailto:${agent.email}?subject=Message from ${formData.name}&body=${encodeURIComponent(formData.message + "\n\nFrom: " + formData.name + "\nPhone: " + formData.phone + "\nEmail: " + formData.email)}`;
+                window.location.href = mailtoLink;
+                toast.success("Opening your email client...", { id: loadingToast });
+            } else {
+                const templateParams = {
+                    to_name: agent.name,
+                    to_email: agent.email,
+                    from_name: formData.name,
+                    from_email: formData.email,
+                    message: formData.message,
+                    phone: formData.phone,
+                    date: new Date().toLocaleString(),
+                };
+
+                await emailjs.send(serviceId, templateId, templateParams, publicKey);
+                toast.success("Message sent successfully!", { id: loadingToast });
+            }
+
+            setFormData({ name: "", email: "", phone: "", message: "" });
+            onClose();
+        } catch (error) {
+            console.error("Error sending email:", error);
+            toast.error("Failed to send message.", { id: loadingToast });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     if (!isOpen) return null;
