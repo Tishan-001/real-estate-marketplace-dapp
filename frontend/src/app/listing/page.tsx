@@ -15,6 +15,7 @@ export default function ListingPage() {
     const [sortBy, setSortBy] = useState("Most popular");
     const [showSortDropdown, setShowSortDropdown] = useState(false);
     const { getAllProperties } = useWeb3();
+    const [rawProperties, setRawProperties] = useState<any[]>([]);
     const [properties, setProperties] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -23,27 +24,86 @@ export default function ListingPage() {
             setIsLoading(true);
             const data = await getAllProperties();
 
-            // Map contract data to PropertyCard props
-            // Contract uses 'images' array, we need first image for card
             const mappedData = data.map((item: any) => ({
                 id: item.propertyId.toString(),
                 title: item.title,
                 location: item.location,
                 beds: item.beds,
-                baths: item.baths, // Assuming contract returns string or number, ensure compatibility
+                baths: item.baths,
                 sqft: item.sqft,
-                price: parseFloat(item.price), // ensure it's number
+                price: parseFloat(item.price),
                 priceType: item.priceType || "month",
                 image: item.images && item.images.length > 0 ? item.images[0] : "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=400",
                 status: item.status,
+                category: item.category,
+                yearBuilt: item.yearBuilt
             }));
 
+            setRawProperties(mappedData);
             setProperties(mappedData);
             setIsLoading(false);
         };
 
         fetchProperties();
     }, [getAllProperties]);
+
+    const handleSearch = (filters: any) => {
+        let filtered = [...rawProperties];
+
+        if (filters.query) {
+            const q = filters.query.toLowerCase();
+            filtered = filtered.filter(p =>
+                p.title.toLowerCase().includes(q) ||
+                p.location.toLowerCase().includes(q)
+            );
+        }
+
+        if (filters.status !== "All") {
+            filtered = filtered.filter(p => p.status === filters.status);
+        }
+
+        if (filters.type !== "All") {
+            filtered = filtered.filter(p => p.category === filters.type);
+        }
+
+        if (filters.beds !== "Any") {
+            const bedsValue = parseInt(filters.beds.replace("+", ""));
+            if (filters.beds.includes("+")) {
+                filtered = filtered.filter(p => p.beds >= bedsValue);
+            } else {
+                filtered = filtered.filter(p => p.beds === bedsValue);
+            }
+        }
+
+        if (filters.baths !== "Any") {
+            const bathsValue = parseInt(filters.baths.replace("+", ""));
+            // Assuming baths in contract can be a string like "2.5", we'll do simple comparison
+            filtered = filtered.filter(p => parseFloat(p.baths) >= bathsValue);
+        }
+
+        if (filters.minPrice) {
+            filtered = filtered.filter(p => p.price >= parseFloat(filters.minPrice));
+        }
+        if (filters.maxPrice) {
+            filtered = filtered.filter(p => p.price <= parseFloat(filters.maxPrice));
+        }
+
+        if (filters.minArea) {
+            filtered = filtered.filter(p => p.sqft >= parseInt(filters.minArea));
+        }
+        if (filters.maxArea) {
+            filtered = filtered.filter(p => p.sqft <= parseInt(filters.maxArea));
+        }
+
+        if (filters.minYear) {
+            filtered = filtered.filter(p => p.yearBuilt >= parseInt(filters.minYear));
+        }
+        if (filters.maxYear) {
+            filtered = filtered.filter(p => p.yearBuilt <= parseInt(filters.maxYear));
+        }
+
+        setProperties(filtered);
+    };
 
     return (
         <div className="bg-gray-50 min-h-screen">
@@ -120,7 +180,7 @@ export default function ListingPage() {
 
                 {/* Search Filters */}
                 <div className="mb-8">
-                    <SearchFilters />
+                    <SearchFilters onSearch={handleSearch} />
                 </div>
 
                 {/* Property Grid/List */}

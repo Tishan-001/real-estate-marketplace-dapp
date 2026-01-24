@@ -18,10 +18,11 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
     const [contract, setContract] = useState<ethers.Contract | null>(null);
 
     const contractAddress = "0x06C9f331C41Fde4F671d59C2855F7Fced6061F6a"; // Sepolia
+    const fallbackRPC = "https://eth-sepolia.g.alchemy.com/v2/AiM9f5LBXNR6uS8U3pyuD";
 
     const checkIfWalletIsConnected = async () => {
         try {
-            if (!window.ethereum) return console.log("Make sure you have MetaMask!");
+            if (typeof window === "undefined" || !window.ethereum) return;
 
             const accounts = await window.ethereum.request({ method: "eth_accounts" });
 
@@ -34,8 +35,6 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
 
                 const account = accounts[0];
                 setCurrentAccount(account);
-            } else {
-                console.log("No authorized account found");
             }
         } catch (error) {
             console.log(error);
@@ -44,7 +43,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
 
     const connectWallet = async () => {
         try {
-            if (!window.ethereum) return alert("Get MetaMask!");
+            if (typeof window === "undefined" || !window.ethereum) return alert("Get MetaMask!");
 
             const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
 
@@ -61,9 +60,19 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
     };
 
     const getEtherumContract = async () => {
-        if (!window.ethereum) return;
-        const provider = new ethers.providers.Web3Provider(window.ethereum);
-        const signer = provider.getSigner();
+        let provider;
+        if (typeof window !== "undefined" && window.ethereum) {
+            provider = new ethers.providers.Web3Provider(window.ethereum);
+        } else {
+            console.log("MetaMask not found or window undefined, using read-only fallback RPC");
+            // Explicitly define network for Sepolia to avoid detection issues
+            provider = new ethers.providers.JsonRpcProvider(fallbackRPC, {
+                name: 'sepolia',
+                chainId: 11155111,
+            });
+        }
+
+        const signer = (typeof window !== "undefined" && window.ethereum) ? provider.getSigner() : provider;
         const contract = new ethers.Contract(contractAddress, RealEstateABI.abi, signer);
         return contract;
     };
@@ -267,6 +276,41 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
         }
     };
 
+    const getUserProperties = async (address: string) => {
+        try {
+            const contract = await getEtherumContract();
+            if (!contract) return [];
+
+            const properties = await contract.getUserProperties(address);
+
+            const parsedProperties = properties.map((property: any) => ({
+                propertyId: property.propertyId.toNumber(),
+                owner: property.owner,
+                price: ethers.utils.formatEther(property.price),
+                title: property.propertyTitle,
+                category: property.category,
+                images: property.images ? JSON.parse(property.images) : [],
+                location: property.propertyAddress,
+                description: property.description,
+                status: property.status,
+                currency: property.currency,
+                priceType: property.priceType,
+                beds: property.beds.toNumber(),
+                baths: property.baths,
+                sqft: property.sqft.toNumber(),
+                parking: property.parking.toNumber(),
+                kitchen: property.kitchen.toNumber(),
+                yearBuilt: property.yearBuilt.toNumber(),
+                amenities: property.amenities
+            }));
+
+            return parsedProperties;
+        } catch (error) {
+            console.log("Error fetching user properties", error);
+            return [];
+        }
+    };
+
     const addReview = async (propertyId: number, rating: number, comment: string) => {
         try {
             const contract = await getEtherumContract();
@@ -314,6 +358,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
             getProperty,
             registerUser,
             getUser,
+            getUserProperties,
             getProductReviews,
             buyProperty,
             addReview,

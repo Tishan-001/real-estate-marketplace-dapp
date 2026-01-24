@@ -14,6 +14,7 @@ const exploreLinks = [
 const quickLinks = [
     { name: "Services", href: "/services" },
     { name: "Contact", href: "/contact" },
+    { name: "Blog", href: "/blog" },
     { name: "Home Buying", href: "/home-buying" },
     { name: "Home Selling", href: "/home-selling" },
     { name: "Real Estate", href: "/real-estate" },

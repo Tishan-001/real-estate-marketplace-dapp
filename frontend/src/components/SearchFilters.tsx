@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { HiOutlineSearch, HiOutlineRefresh, HiOutlineAdjustments } from "react-icons/hi";
 import { IoChevronDown } from "react-icons/io5";
 
@@ -28,23 +29,33 @@ const bedsOptions = ["Any", "1", "2", "3", "4", "5+"];
 const bathsOptions = ["Any", "1", "2", "3", "4", "5+"];
 
 export default function SearchFilters({ onSearch }: SearchFiltersProps) {
+    const searchParams = useSearchParams();
+    const router = useRouter();
     const [showAdvanced, setShowAdvanced] = useState(false);
+
     const [filters, setFilters] = useState<FilterState>({
-        query: "",
-        status: "All",
-        type: "All",
-        beds: "Any",
-        baths: "Any",
-        minPrice: "",
-        maxPrice: "",
-        minArea: "",
-        maxArea: "",
-        minYear: "",
-        maxYear: "",
+        query: searchParams.get("q") || "",
+        status: searchParams.get("status") || "All",
+        type: searchParams.get("type") || "All",
+        beds: searchParams.get("beds") || "Any",
+        baths: searchParams.get("baths") || "Any",
+        minPrice: searchParams.get("minPrice") || "",
+        maxPrice: searchParams.get("maxPrice") || "",
+        minArea: searchParams.get("minArea") || "",
+        maxArea: searchParams.get("maxArea") || "",
+        minYear: searchParams.get("minYear") || "",
+        maxYear: searchParams.get("maxYear") || "",
     });
 
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
     const [useExactMatch, setUseExactMatch] = useState(false);
+
+    // Initial search if params exist
+    useEffect(() => {
+        if (searchParams.toString()) {
+            onSearch?.(filters);
+        }
+    }, []);
 
     const handleFilterChange = (key: keyof FilterState, value: string) => {
         setFilters((prev) => ({ ...prev, [key]: value }));
@@ -52,7 +63,7 @@ export default function SearchFilters({ onSearch }: SearchFiltersProps) {
     };
 
     const handleReset = () => {
-        setFilters({
+        const resetFilters = {
             query: "",
             status: "All",
             type: "All",
@@ -64,12 +75,25 @@ export default function SearchFilters({ onSearch }: SearchFiltersProps) {
             maxArea: "",
             minYear: "",
             maxYear: "",
-        });
+        };
+        setFilters(resetFilters);
         setUseExactMatch(false);
+        onSearch?.(resetFilters);
+        router.push("/listing", { scroll: false });
     };
 
     const handleSearch = () => {
         onSearch?.(filters);
+
+        // Sync URL for persistence
+        const params = new URLSearchParams();
+        if (filters.query) params.set("q", filters.query);
+        if (filters.status !== "All") params.set("status", filters.status);
+        if (filters.type !== "All") params.set("type", filters.type);
+        if (filters.beds !== "Any") params.set("beds", filters.beds);
+        if (filters.baths !== "Any") params.set("baths", filters.baths);
+
+        router.push(`/listing?${params.toString()}`, { scroll: false });
     };
 
     const Dropdown = ({
@@ -115,8 +139,8 @@ export default function SearchFilters({ onSearch }: SearchFiltersProps) {
                                         key={option}
                                         onClick={() => handleFilterChange(filterKey, option)}
                                         className={`px-3 py-1 text-sm border rounded ${value === option
-                                                ? "bg-[#1E3A5F] text-white border-[#1E3A5F]"
-                                                : "border-gray-200 text-gray-700 hover:border-gray-300"
+                                            ? "bg-[#1E3A5F] text-white border-[#1E3A5F]"
+                                            : "border-gray-200 text-gray-700 hover:border-gray-300"
                                             }`}
                                     >
                                         {option}
@@ -186,8 +210,8 @@ export default function SearchFilters({ onSearch }: SearchFiltersProps) {
                 <button
                     onClick={() => setShowAdvanced(!showAdvanced)}
                     className={`p-2 rounded-md border transition-colors ${showAdvanced
-                            ? "bg-[#1E3A5F] border-[#1E3A5F] text-white"
-                            : "border-gray-200 text-gray-500 hover:border-gray-300"
+                        ? "bg-[#1E3A5F] border-[#1E3A5F] text-white"
+                        : "border-gray-200 text-gray-500 hover:border-gray-300"
                         }`}
                     title="Advanced filters"
                 >

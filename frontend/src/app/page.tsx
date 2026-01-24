@@ -253,7 +253,7 @@ export default function HomePage() {
                   />
                 </div>
                 <Link
-                  href="/listing"
+                  href={`/listing?q=${encodeURIComponent(searchQuery)}&status=${activeTab === "rent" ? "For Rent" : "For Sale"}`}
                   className="px-8 py-3 bg-[#1E3A5F] text-white text-sm font-medium rounded-md hover:bg-[#1a3354] transition-colors flex items-center justify-center gap-2"
                 >
                   <HiOutlineSearch className="w-5 h-5" />

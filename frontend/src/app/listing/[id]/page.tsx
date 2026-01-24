@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
     HiOutlineLocationMarker,
     HiOutlineHeart,
@@ -27,6 +27,7 @@ const floorPlanTabs = ["Main Floor Plan", "First Floor Plan", "2nd Floor Plan", 
 
 export default function PropertyDetailPage() {
     const params = useParams();
+    const router = useRouter();
     const { id } = params;
     const { getProperty, getAllProperties, getUser, getProductReviews, buyProperty, addReview, currentAccount, ethPrice } = useWeb3();
     const [property, setProperty] = useState<any>(null);
@@ -146,8 +147,19 @@ export default function PropertyDetailPage() {
     }, [id, getProperty, getAllProperties, getUser, getProductReviews]);
 
     const handleBuyProperty = async () => {
-        if (!currentAccount) return toast.error("Please connect wallet");
+        if (!currentAccount) {
+            toast.error("Please sign in to buy property");
+            return router.push("/signin");
+        }
+
         try {
+            // Check if user is registered
+            const user = await getUser(currentAccount);
+            if (!user || !user.isRegistered) {
+                toast.error("Please register your account to buy property");
+                return router.push("/signin");
+            }
+
             const loadingToast = toast.loading("Processing purchase...");
             setIsBuying(true);
             await buyProperty(Number(id), property.rawPrice);
@@ -311,7 +323,7 @@ export default function PropertyDetailPage() {
                                     <IoLayersOutline className="w-6 h-6 text-gray-400" />
                                     <div>
                                         <p className="text-lg font-semibold text-gray-900">{property.sqft.toLocaleString()}</p>
-                                        <p className="text-sm text-gray-500">Sqft</p>
+                                        <p className="text-sm text-gray-500">Sq Ft</p>
                                     </div>
                                 </div>
                             </div>

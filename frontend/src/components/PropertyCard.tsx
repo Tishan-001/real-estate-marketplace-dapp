@@ -87,7 +87,7 @@ export default function PropertyCard({
                             <span className="text-gray-300">|</span>
                             <div className="flex items-center gap-1">
                                 <IoLayersOutline className="w-4 h-4" />
-                                <span>{sqft.toLocaleString()} sqft</span>
+                                <span>{sqft.toLocaleString()} Sq Ft</span>
                             </div>
                         </div>
                     </div>
