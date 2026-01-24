@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { HiOutlineViewGrid, HiOutlineViewList, HiChevronRight } from "react-icons/hi";
 import { IoChevronDown } from "react-icons/io5";
@@ -180,7 +180,9 @@ export default function ListingPage() {
 
                 {/* Search Filters */}
                 <div className="mb-8">
-                    <SearchFilters onSearch={handleSearch} />
+                    <Suspense fallback={<div className="h-20 bg-gray-100 animate-pulse rounded-lg"></div>}>
+                        <SearchFilters onSearch={handleSearch} />
+                    </Suspense>
                 </div>
 
                 {/* Property Grid/List */}
