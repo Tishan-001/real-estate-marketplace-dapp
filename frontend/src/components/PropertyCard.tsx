@@ -45,7 +45,7 @@ export default function PropertyCard({
     const isOwner = currentAccount && owner && currentAccount.toLowerCase() === owner.toLowerCase();
 
     // Price is in ETH
-    const formattedPrice = `${price} ETH`;
+    const formattedPrice = `${Number(price).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 6 })} ETH`;
     const usdPrice = ethPrice ? (price * ethPrice).toLocaleString("en-US", { style: "currency", currency: "USD" }) : null;
 
     if (viewMode === "list") {

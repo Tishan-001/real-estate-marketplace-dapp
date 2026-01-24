@@ -204,7 +204,7 @@ export default function PropertyDetailPage() {
         return <div className="min-h-screen flex items-center justify-center">Property not found.</div>;
     }
 
-    const formattedPrice = `${property.price} ETH`;
+    const formattedPrice = `${Number(property.price).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 6 })} ETH`;
     const usdPrice = ethPrice ? (property.price * ethPrice).toLocaleString("en-US", { style: "currency", currency: "USD" }) : null;
 
     const isOwner = currentAccount && property.agent.address && currentAccount.toLowerCase() === property.agent.address.toLowerCase();

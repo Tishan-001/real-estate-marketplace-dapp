@@ -294,7 +294,7 @@ export default function CreateListingPage() {
                                 <div className="mt-4 p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center justify-between">
                                     <span className="text-sm font-medium text-blue-700">Estimated Blockchain Price:</span>
                                     <span className="text-lg font-bold text-[#1E3A5F]">
-                                        ≈ {(Number(formData.price) / ethPrices[formData.currency.toLowerCase()]).toFixed(6)} ETH
+                                        ≈ {(Number(formData.price) / ethPrices[formData.currency.toLowerCase()]).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 6 })} ETH
                                     </span>
                                 </div>
                             ) : formData.price ? (
