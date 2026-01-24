@@ -177,10 +177,23 @@ export default function HomePage() {
       const distinctCategories = Array.from(new Set(allProperties.map((p: any) => p.category)));
       // If we have data, use it, else fallback to static constants for better UI on empty state
       if (distinctCategories.length > 0) {
-        const dynamicCats = distinctCategories.map((cat: any) => ({
-          name: cat.charAt(0).toUpperCase() + cat.slice(1),
-          image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600" // Generic image for now
-        }));
+        const dynamicCats = distinctCategories.map((cat: any) => {
+          const name = cat.charAt(0).toUpperCase() + cat.slice(1);
+          let image = "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600"; // Generic image
+
+          // Specific images based on category name
+          if (name === "Apartment") {
+            image = "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=600";
+          } else if (name === "Villa") {
+            image = "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600";
+          } else if (name === "House") {
+            image = "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600";
+          } else if (name === "Condo") {
+            image = "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600";
+          }
+
+          return { name, image };
+        });
         setCategories(dynamicCats.slice(0, 4));
       } else {
         setCategories([
