@@ -59,22 +59,21 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
         setCurrentAccount(null);
     };
 
-    const getEtherumContract = async () => {
-        let provider;
-        if (typeof window !== "undefined" && window.ethereum) {
-            provider = new ethers.providers.Web3Provider(window.ethereum);
+    const getEtherumContract = async (needSigner = false) => {
+        if (needSigner && typeof window !== "undefined" && window.ethereum) {
+            const provider = new ethers.providers.Web3Provider(window.ethereum);
+            const signer = provider.getSigner();
+            const contract = new ethers.Contract(contractAddress, RealEstateABI.abi, signer);
+            return contract;
         } else {
-            console.log("MetaMask not found or window undefined, using read-only fallback RPC");
-            // Explicitly define network for Sepolia to avoid detection issues
-            provider = new ethers.providers.JsonRpcProvider(fallbackRPC, {
+            // Always use fallback RPC for reading data to avoid network mismatch issues with MetaMask
+            const provider = new ethers.providers.JsonRpcProvider(fallbackRPC, {
                 name: 'sepolia',
                 chainId: 11155111,
             });
+            const contract = new ethers.Contract(contractAddress, RealEstateABI.abi, provider);
+            return contract;
         }
-
-        const signer = (typeof window !== "undefined" && window.ethereum) ? provider.getSigner() : provider;
-        const contract = new ethers.Contract(contractAddress, RealEstateABI.abi, signer);
-        return contract;
     };
 
     const listProperty = async (form: any) => {
@@ -98,7 +97,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
                 amenities
             } = form;
 
-            const contract = await getEtherumContract();
+            const contract = await getEtherumContract(true);
 
             if (!contract) return;
 
@@ -204,7 +203,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
 
     const registerUser = async (username: string, email: string) => {
         try {
-            const contract = await getEtherumContract();
+            const contract = await getEtherumContract(true);
             if (!contract) return;
 
             const transaction = await contract.registerUser(username, email);
@@ -258,7 +257,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
 
     const buyProperty = async (propertyId: number, price: string) => {
         try {
-            const contract = await getEtherumContract();
+            const contract = await getEtherumContract(true);
             if (!contract) return;
 
             const priceWei = ethers.utils.parseUnits(price, "ether");
@@ -313,7 +312,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
 
     const addReview = async (propertyId: number, rating: number, comment: string) => {
         try {
-            const contract = await getEtherumContract();
+            const contract = await getEtherumContract(true);
             if (!contract) return;
 
             const transaction = await contract.addReview(
