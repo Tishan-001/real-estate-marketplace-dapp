@@ -5,27 +5,18 @@ import { HiOutlineLocationMarker, HiOutlinePhone, HiOutlineMail } from "react-ic
 
 const exploreLinks = [
     { name: "About Us", href: "/about" },
-    { name: "Our Projects", href: "/projects" },
-    { name: "Pricing", href: "/pricing" },
-    { name: "Testimonial", href: "/testimonials" },
-    { name: "Appointment", href: "/appointment" },
+    { name: "Listing", href: "/listing" },
 ];
 
 const quickLinks = [
     { name: "Services", href: "/services" },
     { name: "Contact", href: "/contact" },
     { name: "Blog", href: "/blog" },
-    { name: "Home Buying", href: "/home-buying" },
-    { name: "Home Selling", href: "/home-selling" },
-    { name: "Real Estate", href: "/real-estate" },
 ];
 
 const legalLinks = [
     { name: "Property on sale", href: "/property-sale" },
     { name: "About Us", href: "/about" },
-    { name: "Our Team", href: "/team" },
-    { name: "Terms of use", href: "/terms" },
-    { name: "Privacy Policy", href: "/privacy" },
 ];
 
 const socialLinks = [
@@ -49,15 +40,15 @@ export default function Footer() {
                         <div className="space-y-3 text-sm text-gray-600">
                             <div className="flex items-start gap-2">
                                 <HiOutlineLocationMarker className="w-5 h-5 text-gray-400 mt-0.5 flex-shrink-0" />
-                                <span>3755 St SE Salem, Corner with Sunny Boulevard, 37557, Australia</span>
+                                <span>Chicago, Los Angeles</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <HiOutlinePhone className="w-5 h-5 text-gray-400 flex-shrink-0" />
-                                <span>(305) 555-4446</span>
+                                <span>(559) 392-5009</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <HiOutlineMail className="w-5 h-5 text-gray-400 flex-shrink-0" />
-                                <span>Youremail@gmail.com</span>
+                                <span>agency06@gmail.com</span>
                             </div>
                         </div>
                         <div className="flex gap-3 mt-6">
