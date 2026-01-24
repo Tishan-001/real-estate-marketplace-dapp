@@ -103,30 +103,32 @@ export default function PropertyCard({
                                 <span className="text-sm text-gray-500">/Month</span>
                             )}
                         </div>
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={() => setIsFavorite(!isFavorite)}
-                                className="p-2 rounded-full hover:bg-gray-100 transition-colors"
-                            >
-                                {isFavorite ? (
-                                    <HiHeart className="w-5 h-5 text-red-500" />
-                                ) : (
-                                    <HiOutlineHeart className="w-5 h-5 text-gray-400" />
-                                )}
-                            </button>
-                            <button className="p-2 rounded-full hover:bg-gray-100 transition-colors">
-                                <TbArrowsSort className="w-5 h-5 text-gray-400" />
-                            </button>
-                            <Link
-                                href={`/listing/${id}`}
-                                className="ml-2 px-4 py-2 border border-[#1E3A5F] text-[#1E3A5F] text-sm font-medium rounded-md hover:bg-[#1E3A5F] hover:text-white transition-colors"
-                            >
-                                View Detail
-                            </Link>
+                        <div className="flex flex-col gap-2 items-end">
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => setIsFavorite(!isFavorite)}
+                                    className="p-2 rounded-full hover:bg-gray-100 transition-colors"
+                                >
+                                    {isFavorite ? (
+                                        <HiHeart className="w-5 h-5 text-red-500" />
+                                    ) : (
+                                        <HiOutlineHeart className="w-5 h-5 text-gray-400" />
+                                    )}
+                                </button>
+                                <button className="p-2 rounded-full hover:bg-gray-100 transition-colors">
+                                    <TbArrowsSort className="w-5 h-5 text-gray-400" />
+                                </button>
+                                <Link
+                                    href={`/listing/${id}`}
+                                    className="ml-2 px-4 py-2 border border-[#1E3A5F] text-[#1E3A5F] text-sm font-medium rounded-md hover:bg-[#1E3A5F] hover:text-white transition-colors text-center min-w-[110px]"
+                                >
+                                    View Detail
+                                </Link>
+                            </div>
                             {status === "Sold" && isOwner && (
                                 <Link
                                     href={`/resell-listing/${id}`}
-                                    className="ml-2 px-4 py-2 bg-[#F59E0B] text-white text-sm font-medium rounded-md hover:bg-[#d98c0a] transition-colors"
+                                    className="w-full sm:w-[110px] px-4 py-2 bg-[#F59E0B] text-white text-sm font-medium rounded-md hover:bg-[#d98c0a] transition-colors text-center"
                                 >
                                     Resell
                                 </Link>
@@ -213,20 +215,22 @@ export default function PropertyCard({
                             <span className="text-xs text-gray-500"> /Month</span>
                         )}
                     </div>
-                    <Link
-                        href={`/listing/${id}`}
-                        className="px-3 py-1.5 border border-[#1E3A5F] text-[#1E3A5F] text-xs font-medium rounded-md hover:bg-[#1E3A5F] hover:text-white transition-colors"
-                    >
-                        View Detail
-                    </Link>
-                    {status === "Sold" && isOwner && (
+                    <div className="flex flex-col gap-2">
                         <Link
-                            href={`/resell-listing/${id}`}
-                            className="px-3 py-1.5 bg-[#F59E0B] text-white text-xs font-medium rounded-md hover:bg-[#d98c0a] transition-colors"
+                            href={`/listing/${id}`}
+                            className="px-3 py-1.5 border border-[#1E3A5F] text-[#1E3A5F] text-xs font-medium rounded-md hover:bg-[#1E3A5F] hover:text-white transition-colors text-center"
                         >
-                            Resell
+                            View Detail
                         </Link>
-                    )}
+                        {status === "Sold" && isOwner && (
+                            <Link
+                                href={`/resell-listing/${id}`}
+                                className="px-3 py-1.5 bg-[#F59E0B] text-white text-xs font-medium rounded-md hover:bg-[#d98c0a] transition-colors text-center"
+                            >
+                                Resell
+                            </Link>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>
