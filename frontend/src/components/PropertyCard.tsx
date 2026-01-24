@@ -19,7 +19,8 @@ interface PropertyCardProps {
     price: number;
     priceType?: "month" | "total";
     image: string;
-    status: "rent" | "sale";
+    status: "rent" | "sale" | "Sold";
+    owner?: string;
     viewMode?: "grid" | "list";
 }
 
@@ -34,12 +35,14 @@ export default function PropertyCard({
     priceType = "month",
     image,
     status,
+    owner,
     viewMode = "grid",
 }: PropertyCardProps) {
     const [isFavorite, setIsFavorite] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
 
-    const { ethPrice } = useWeb3();
+    const { ethPrice, currentAccount } = useWeb3();
+    const isOwner = currentAccount && owner && currentAccount.toLowerCase() === owner.toLowerCase();
 
     // Price is in ETH
     const formattedPrice = `${price} ETH`;
@@ -56,9 +59,9 @@ export default function PropertyCard({
                         fill
                         className="object-cover"
                     />
-                    <span className={`absolute top-3 left-3 px-3 py-1 text-xs font-medium rounded ${status === "rent" ? "bg-[#1E3A5F] text-white" : "bg-green-500 text-white"
+                    <span className={`absolute top-3 left-3 px-3 py-1 text-xs font-medium rounded ${status === "rent" ? "bg-[#1E3A5F] text-white" : status === "Sold" ? "bg-red-500 text-white" : "bg-green-500 text-white"
                         }`}>
-                        For {status === "rent" ? "Rent" : "Sale"}
+                        {status === "Sold" ? "Sold" : `For ${status === "rent" ? "Rent" : "Sale"}`}
                     </span>
                 </div>
 
@@ -120,6 +123,14 @@ export default function PropertyCard({
                             >
                                 View Detail
                             </Link>
+                            {status === "Sold" && isOwner && (
+                                <Link
+                                    href={`/resell-listing/${id}`}
+                                    className="ml-2 px-4 py-2 bg-[#F59E0B] text-white text-sm font-medium rounded-md hover:bg-[#d98c0a] transition-colors"
+                                >
+                                    Resell
+                                </Link>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -142,9 +153,9 @@ export default function PropertyCard({
                     fill
                     className="object-cover"
                 />
-                <span className={`absolute top-3 left-3 px-3 py-1 text-xs font-medium rounded ${status === "rent" ? "bg-[#1E3A5F] text-white" : "bg-green-500 text-white"
+                <span className={`absolute top-3 left-3 px-3 py-1 text-xs font-medium rounded ${status === "rent" ? "bg-[#1E3A5F] text-white" : status === "Sold" ? "bg-red-500 text-white" : "bg-green-500 text-white"
                     }`}>
-                    For {status === "rent" ? "Rent" : "Sale"}
+                    {status === "Sold" ? "Sold" : `For ${status === "rent" ? "Rent" : "Sale"}`}
                 </span>
 
                 {/* Hover Actions */}
@@ -208,6 +219,14 @@ export default function PropertyCard({
                     >
                         View Detail
                     </Link>
+                    {status === "Sold" && isOwner && (
+                        <Link
+                            href={`/resell-listing/${id}`}
+                            className="px-3 py-1.5 bg-[#F59E0B] text-white text-xs font-medium rounded-md hover:bg-[#d98c0a] transition-colors"
+                        >
+                            Resell
+                        </Link>
+                    )}
                 </div>
             </div>
         </div>

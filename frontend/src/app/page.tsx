@@ -150,6 +150,7 @@ export default function HomePage() {
         priceType: item.priceType || "month",
         image: item.images && item.images.length > 0 ? item.images[0] : "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800",
         status: item.status,
+        owner: item.owner,
       }));
       setRecentProperties(recent);
 

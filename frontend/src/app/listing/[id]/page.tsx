@@ -135,6 +135,7 @@ export default function PropertyDetailPage() {
                         priceType: item.priceType || "month",
                         image: item.images && item.images.length > 0 ? item.images[0] : "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=400",
                         status: item.status,
+                        owner: item.owner,
                     }));
 
                 setSimilarProperties(similar);
@@ -482,16 +483,26 @@ export default function PropertyDetailPage() {
 
                             <div className="space-y-3">
                                 {isOwner ? (
-                                    <div className="w-full py-3 bg-gray-100 text-gray-500 text-sm font-medium rounded-md text-center">
-                                        You own this property
+                                    <div className="space-y-3">
+                                        <div className="w-full py-3 bg-gray-100 text-gray-700 text-sm font-medium rounded-md text-center">
+                                            You own this property
+                                        </div>
+                                        {property.status === "Sold" && (
+                                            <Link
+                                                href={`/resell-listing/${id}`}
+                                                className="w-full py-3 bg-[#F59E0B] text-white text-sm font-medium rounded-md hover:bg-[#d98c0a] transition-colors flex items-center justify-center gap-2"
+                                            >
+                                                Resell This Property
+                                            </Link>
+                                        )}
                                     </div>
                                 ) : (
                                     <button
                                         onClick={handleBuyProperty}
-                                        disabled={isBuying}
+                                        disabled={isBuying || property.status === "Sold"}
                                         className="w-full py-3 bg-[#1E3A5F] text-white text-sm font-medium rounded-md hover:bg-[#1a3354] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                                     >
-                                        {isBuying ? "Processing..." : "Buy Property"}
+                                        {property.status === "Sold" ? "Sold Out" : (isBuying ? "Processing..." : "Buy Property")}
                                     </button>
                                 )}
 

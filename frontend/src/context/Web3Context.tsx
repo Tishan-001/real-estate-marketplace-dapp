@@ -17,7 +17,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
     const [currentAccount, setCurrentAccount] = useState<string | null>(null);
     const [contract, setContract] = useState<ethers.Contract | null>(null);
 
-    const contractAddress = "0x06C9f331C41Fde4F671d59C2855F7Fced6061F6a"; // Sepolia
+    const contractAddress = "0x8a1EaFDDb0b9903723dBAd1E52050BA086A897a2"; // Sepolia
     const fallbackRPC = "https://eth-sepolia.g.alchemy.com/v2/AiM9f5LBXNR6uS8U3pyuD";
 
     const checkIfWalletIsConnected = async () => {
@@ -129,6 +129,71 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
 
         } catch (error) {
             console.log("Error listing property", error);
+            throw error;
+        }
+    };
+
+    const updateProperty = async (form: any) => {
+        try {
+            const {
+                propertyId,
+                title,
+                propertyType,
+                price,
+                description,
+                images,
+                location,
+                status,
+                currency,
+                priceType,
+                beds,
+                baths,
+                sqft,
+                parking,
+                kitchen,
+                yearBuilt,
+                amenities
+            } = form;
+
+            const contract = await getEtherumContract(true);
+            if (!contract) return;
+
+            const priceWei = ethers.utils.parseUnits(price.toString(), "ether");
+
+            // We also need to update price if it changed, though the contract has updatePrice too
+            // However updateProperty in Solidity doesn't update price.
+            // Let's check updateProperty in RealEstate.sol again.
+
+            const transaction = await contract.updateProperty(
+                currentAccount,
+                propertyId,
+                title,
+                propertyType,
+                JSON.stringify(images),
+                location,
+                description,
+                status,
+                currency,
+                priceType,
+                beds,
+                baths,
+                sqft,
+                parking,
+                kitchen,
+                yearBuilt,
+                amenities
+            );
+
+            await transaction.wait();
+
+            // If price is also provided and different, update it
+            // Actually, for resale, we definitely want to update price.
+            await contract.updatePrice(currentAccount, propertyId, priceWei);
+
+            console.log("Property Updated Successfully", transaction);
+            return transaction;
+        } catch (error) {
+            console.log("Error updating property", error);
             throw error;
         }
     };
@@ -353,6 +418,7 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
             connectWallet,
             currentAccount,
             listProperty,
+            updateProperty,
             getAllProperties,
             getProperty,
             registerUser,

@@ -217,6 +217,7 @@ contract RealEstate {
         if(sent){
             address oldOwner = existingProperty.owner;
             existingProperty.owner = _buyer;
+            existingProperty.status = "Sold";
 
             emit PropertySold(_propertyId, oldOwner, _buyer, amount);
         }

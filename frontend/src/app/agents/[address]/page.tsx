@@ -44,6 +44,7 @@ export default function AgentDetailsPage() {
                     priceType: item.priceType || "month",
                     image: item.images && item.images.length > 0 ? item.images[0] : "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=400",
                     status: item.status,
+                    owner: item.owner,
                 }));
 
                 setProperties(mappedProperties);
