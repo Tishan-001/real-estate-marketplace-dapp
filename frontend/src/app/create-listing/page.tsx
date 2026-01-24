@@ -10,7 +10,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 
 export default function CreateListingPage() {
-    const { listProperty, currentAccount } = useWeb3();
+    const { listProperty, currentAccount, ethPrices } = useWeb3();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
 
@@ -290,6 +290,18 @@ export default function CreateListingPage() {
                                     </div>
                                 )}
                             </div>
+                            {(formData.price && ethPrices[formData.currency.toLowerCase()]) ? (
+                                <div className="mt-4 p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center justify-between">
+                                    <span className="text-sm font-medium text-blue-700">Estimated Blockchain Price:</span>
+                                    <span className="text-lg font-bold text-[#1E3A5F]">
+                                        ≈ {(Number(formData.price) / ethPrices[formData.currency.toLowerCase()]).toFixed(6)} ETH
+                                    </span>
+                                </div>
+                            ) : formData.price ? (
+                                <div className="mt-4 text-xs text-amber-600 bg-amber-50 p-2 rounded border border-amber-100">
+                                    Fetching current exchange rates... Blockchain price will be calculated in ETH.
+                                </div>
+                            ) : null}
                         </div>
 
                         {/* Section 3: Property Specs */}

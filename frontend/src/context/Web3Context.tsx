@@ -101,7 +101,22 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
 
             if (!contract) return;
 
-            const priceWei = ethers.utils.parseUnits(price.toString(), "ether");
+            const priceFiat = parseFloat(price.toString());
+            let priceInETH = priceFiat;
+
+            if (currency && currency !== "ETH") {
+                const currencyKey = currency.toLowerCase();
+                const rate = ethPrices[currencyKey];
+                if (rate && rate > 0) {
+                    priceInETH = priceFiat / rate;
+                    console.log(`Converting ${priceFiat} ${currency} to ${priceInETH} ETH using rate 1 ETH = ${rate} ${currency}`);
+                } else {
+                    console.warn(`No exchange rate found for ${currency}, defaulting to 1:1 conversion or original value.`);
+                }
+            }
+
+            // Using toFixed(18) to avoid floating point precision issues when parsing to Wei
+            const priceWei = ethers.utils.parseUnits(priceInETH.toFixed(18), "ether");
 
             const transaction = await contract.listProperty(
                 currentAccount,
@@ -158,7 +173,18 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
             const contract = await getEtherumContract(true);
             if (!contract) return;
 
-            const priceWei = ethers.utils.parseUnits(price.toString(), "ether");
+            const priceFiat = parseFloat(price.toString());
+            let priceInETH = priceFiat;
+
+            if (currency && currency !== "ETH") {
+                const currencyKey = currency.toLowerCase();
+                const rate = ethPrices[currencyKey];
+                if (rate && rate > 0) {
+                    priceInETH = priceFiat / rate;
+                }
+            }
+
+            const priceWei = ethers.utils.parseUnits(priceInETH.toFixed(18), "ether");
 
             // We also need to update price if it changed, though the contract has updatePrice too
             // However updateProperty in Solidity doesn't update price.
@@ -397,20 +423,25 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
         }
     };
 
-    const [ethPrice, setEthPrice] = useState<number | null>(null);
+    const [ethPrices, setEthPrices] = useState<{ [key: string]: number }>({});
 
     useEffect(() => {
         checkIfWalletIsConnected();
-        const fetchEthPrice = async () => {
+        const fetchEthPrices = async () => {
             try {
-                const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd");
+                const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd,eur,gbp,cad");
                 const data = await res.json();
-                setEthPrice(data.ethereum.usd);
+                setEthPrices({
+                    usd: data.ethereum.usd,
+                    eur: data.ethereum.eur,
+                    gbp: data.ethereum.gbp,
+                    cad: data.ethereum.cad
+                });
             } catch (error) {
-                console.error("Failed to fetch ETH price", error);
+                console.error("Failed to fetch ETH prices", error);
             }
         };
-        fetchEthPrice();
+        fetchEthPrices();
     }, []);
 
     return (
@@ -428,7 +459,8 @@ export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
             buyProperty,
             addReview,
             disconnect,
-            ethPrice
+            ethPrice: ethPrices.usd,
+            ethPrices
         }}>
             {children}
         </Web3Context.Provider>
